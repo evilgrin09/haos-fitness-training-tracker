@@ -328,7 +328,7 @@ const STYLE = `
 :host(.dark) { --gt-c1: #3987e5; --gt-c2: #d95926; --gt-c3: #199e70; }
 * { box-sizing: border-box; }
 .header { position: sticky; top: 0; z-index: 5; background: var(--app-header-background-color, var(--gt-primary));
-  color: var(--app-header-text-color, #fff); padding-top: var(--safe-area-inset-top, 0px); }
+  color: var(--app-header-text-color, #fff); }
 .toolbar { display: flex; align-items: center; height: 56px; padding: 0 4px; }
 .main-title { font-size: 20px; margin-left: 8px; flex: 1; }
 .tabs { display: flex; }

@@ -1,4 +1,4 @@
-# Gym Tracker 0.4.1
+# Gym Tracker 0.4.2
 
 ## Korrektur
 
