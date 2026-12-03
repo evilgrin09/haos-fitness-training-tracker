@@ -11,6 +11,9 @@ from datetime import date, datetime, timedelta
 import io
 from typing import Any
 
+TARGET_MIN_SECONDS = 5  # goal of the day of a time exercise
+TARGET_MAX_SECONDS = 600
+
 CARDIO_PHASES = ("warmup", "cooldown")
 CARDIO_PHASE_LABELS = {"warmup": "Aufwärmen", "cooldown": "Auslaufen"}
 CARDIO_DEVICES = {"crosstrainer": "Crosstrainer", "bike": "Fahrrad", "treadmill": "Laufband"}
@@ -102,7 +105,25 @@ def next_defaults(exercise: dict[str, Any], previous: dict[str, Any] | None) -> 
         if seconds is not None and previous.get("seconds") is not None:
             # With different times per set (stopwatch): the time held in every set.
             seconds = previous.get("min_seconds") or previous["seconds"]
-    return {"sets": exercise["target_sets"], "reps": reps, "seconds": seconds, "weight": weight}
+    defaults = {"sets": exercise["target_sets"], "reps": reps, "seconds": seconds, "weight": weight}
+    if exercise["duration_s"] is not None:
+        # Goal of the day for time exercises: the plan's target time.
+        defaults["target_seconds"] = exercise["duration_s"]
+    return defaults
+
+
+def plan_target_proposal(exercise: dict[str, Any], entry: dict[str, Any] | None) -> int | None:
+    """Goal of the day worth taking over into the plan, or None.
+
+    That is a goal above the plan's target time that was held in every set of the entry.
+    """
+    if exercise.get("duration_s") is None or not entry or entry.get("skipped"):
+        return None
+    target = entry.get("target_seconds")
+    seconds = [s["seconds"] for s in entry.get("sets", []) if s.get("seconds") is not None]
+    if target is None or target <= exercise["duration_s"] or not seconds or min(seconds) < target:
+        return None
+    return target
 
 
 def weight_change(
@@ -291,6 +312,7 @@ def apply_recommendation(defaults: dict[str, Any], recommendation: dict[str, Any
         changed["reps"] = data["suggested_reps"]
     elif recommendation["rule"] == "time":
         changed["seconds"] = data["suggested_seconds"]
+        changed["target_seconds"] = data["suggested_seconds"]
     elif recommendation["rule"] == "sets":
         changed["sets"] = data["suggested_sets"]
     return changed
@@ -387,7 +409,7 @@ def cardio_stats(
 CSV_HEADER = [
     "Datum", "Start", "Ende", "Status", "Plan", "Übung", "Gruppe", "Satz",
     "Wiederholungen", "Sekunden", "Gewicht (kg)", "RPE", "Übersprungen", "Notiz", "Archiviert",
-    "Cardio-Phase", "Gerät", "Minuten",
+    "Cardio-Phase", "Gerät", "Minuten", "Ziel (Sek.)",
 ]  # fmt: skip
 STATUS_LABELS = {"running": "laufend", "completed": "abgeschlossen", "cancelled": "abgebrochen"}
 
@@ -420,7 +442,7 @@ def build_csv(rows: list[dict[str, Any]], cardio_rows: list[dict[str, Any]] | No
                 [
                     row["date"], row["started_at"], row["ended_at"] or "", status, row["plan"], "Cardio",
                     "", "", "", "", "", "", "", "", "",
-                    CARDIO_PHASE_LABELS[row["phase"]], CARDIO_DEVICES[row["device"]], row["minutes"],
+                    CARDIO_PHASE_LABELS[row["phase"]], CARDIO_DEVICES[row["device"]], row["minutes"], "",
                 ]
             )  # fmt: skip
             continue
@@ -444,6 +466,7 @@ def build_csv(rows: list[dict[str, Any]], cardio_rows: list[dict[str, Any]] | No
                 "",
                 "",
                 "",
+                row["target_seconds"] if row.get("target_seconds") is not None else "",
             ]
         )
     return out.getvalue()

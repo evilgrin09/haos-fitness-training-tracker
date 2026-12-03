@@ -27,7 +27,8 @@ def test_defaults_lower_weight_is_taken_over_too() -> None:
 
 def test_defaults_without_weight() -> None:
     assert logic.next_defaults(BODYWEIGHT, {"weight": None})["weight"] is None
-    assert logic.next_defaults(TIMED, None) == {"sets": 3, "reps": None, "seconds": 30, "weight": None}
+    timed = {"sets": 3, "reps": None, "seconds": 30, "weight": None, "target_seconds": 30}
+    assert logic.next_defaults(TIMED, None) == timed
 
 
 def test_weight_change() -> None:
@@ -132,10 +133,10 @@ def test_build_csv() -> None:
     assert lines[0].startswith("﻿Datum;Start;Ende;Status;Plan;Übung")
     assert lines[1] == (
         '2026-11-16;2026-11-16T17:00:00+00:00;;abgeschlossen;Ganzkörper-Training;Beinpresse;'
-        'Beine & Rumpf;1;14;;62,5;7;nein;"gut; leicht";nein;;;'
+        'Beine & Rumpf;1;14;;62,5;7;nein;"gut; leicht";nein;;;;'
     )
-    assert lines[2].endswith(';;;;;;ja;"gut; leicht";nein;;;')
-    assert logic.build_csv([{**row, "archived": 1}]).split("\r\n")[1].endswith(";ja;;;")
+    assert lines[2].endswith(';;;;;;ja;"gut; leicht";nein;;;;')
+    assert logic.build_csv([{**row, "archived": 1}]).split("\r\n")[1].endswith(";ja;;;;")
 
 
 def test_build_csv_with_cardio_rows_in_session_order() -> None:
@@ -148,9 +149,9 @@ def test_build_csv_with_cardio_rows_in_session_order() -> None:
         {**base, "phase": "warmup", "device": "bike", "minutes": 10, "position": 1},
     ]
     lines = logic.build_csv([strength], cardio).strip().split("\r\n")
-    assert lines[0].endswith(";Archiviert;Cardio-Phase;Gerät;Minuten")
+    assert lines[0].endswith(";Archiviert;Cardio-Phase;Gerät;Minuten;Ziel (Sek.)")
     assert [line.split(";")[5] for line in lines[1:]] == ["Cardio", "Beinpresse", "Cardio"]
-    assert lines[1].split(";")[-3:] == ["Aufwärmen", "Fahrrad", "10"]
-    assert lines[3].split(";")[-3:] == ["Auslaufen", "Laufband", "5"]
+    assert lines[1].split(";")[-4:] == ["Aufwärmen", "Fahrrad", "10", ""]
+    assert lines[3].split(";")[-4:] == ["Auslaufen", "Laufband", "5", ""]
     assert lines[1].split(";")[6:15] == [""] * 9
     assert len({len(line.split(";")) for line in lines}) == 1

@@ -150,9 +150,21 @@ function clock(seconds) {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/* Seconds as "45 Sek." or, from one minute on, "1:30 min". */
+function fmtSecs(seconds) {
+  if (seconds === null || seconds === undefined) return "–";
+  return seconds < 60 ? `${seconds} Sek.` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} min`;
+}
+
 function entryText(entry, withRpe = true) {
   if (!entry) return "";
   if (entry.skipped) return "Übersprungen";
+  if (entry.seconds !== null && entry.target_seconds !== null && entry.target_seconds !== undefined) {
+    const held = (entry.sets || []).map((set) => set.seconds);
+    let text = `Ziel ${fmtSecs(entry.target_seconds)} · geschafft ${held.join(" / ")} Sek.`;
+    if (withRpe && entry.rpe !== null) text += ` · RPE ${entry.rpe}`;
+    return text;
+  }
   const perSet = entry.seconds !== null ? differentSeconds(entry) : null;
   let text = perSet
     ? `${perSet.join(" / ")} Sek.`
@@ -206,7 +218,8 @@ const STAR = (x, y) => `<text class="star" x="${x}" y="${y}" text-anchor="middle
 /* Line chart. def: {points:[{t, v, mark, tip}], min, max, unit} – one series, time on x. */
 function lineChart(def, width, height = 190) {
   const pts = def.points;
-  const values = pts.map((p) => p.v);
+  const second = def.second || [];
+  const values = [...pts.map((p) => p.v), ...second.map((p) => p.v)];
   const scale = niceScale(def.min ?? Math.min(...values), def.max ?? Math.max(...values));
   if (def.min !== undefined) scale.min = def.min;
   if (def.max !== undefined) scale.max = def.max;
@@ -223,6 +236,10 @@ function lineChart(def, width, height = 190) {
     svg += `<text class="axis" x="${xs[i]}" y="${height - 6}" text-anchor="${anchor}">${esc(pts[i].label)}</text>`;
   }
   svg += `<line class="cross" y1="${PAD.t}" y2="${PAD.t + frame.h}" visibility="hidden"></line>`;
+  if (second.length > 1) {
+    svg += `<path class="line2" d="${second.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${frame.y(p.v).toFixed(1)}`).join("")}"></path>`;
+  }
+  for (const p of second) svg += `<circle class="dot2" cx="${x(p.t)}" cy="${frame.y(p.v)}" r="3.5"></circle>`;
   if (pts.length > 1) {
     svg += `<path class="line" d="${pts.map((p, i) => `${i ? "L" : "M"}${xs[i].toFixed(1)},${frame.y(p.v).toFixed(1)}`).join("")}"></path>`;
   }
@@ -398,6 +415,10 @@ h2:first-child { margin-top: 0; }
   border-bottom: 2px solid var(--gt-divider); background: transparent; color: var(--gt-text); padding: 0; -moz-appearance: textfield; }
 .num::-webkit-outer-spin-button, .num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .num:focus { outline: none; border-bottom-color: var(--gt-primary); }
+.chart .line2 { fill: none; stroke: var(--gt-muted); stroke-width: 2; stroke-dasharray: 6 4; }
+.chart .dot2 { fill: var(--gt-surface); stroke: var(--gt-muted); stroke-width: 2; }
+.legend .dash { display: inline-block; width: 18px; border-top: 2px dashed var(--gt-muted); vertical-align: middle; }
+.legend .solid { display: inline-block; width: 18px; border-top: 2px solid var(--gt-primary); vertical-align: middle; }
 .chart .ring { fill: none; stroke: var(--gt-accent); stroke-width: 2; }
 .chart .star { fill: var(--gt-accent); font-size: 13px; }
 .chart .ref { stroke: var(--gt-muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -458,10 +479,29 @@ select, input[type=text] { width: 100%; min-height: 48px; font: inherit; color: 
 .rec .row { margin-top: 12px; }
 .rec.hint { border-color: var(--gt-divider); border-width: 1px; }
 .rec.hint h3 { color: var(--gt-muted); }
+/* With the stopwatch on screen the buttons scroll along, so the whole card stays visible. */
+.actions.static { position: static; }
+.sw-goal { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 12px;
+  border-bottom: 1px solid var(--gt-divider); }
+.sw-goal .goal-label { flex: none; width: 92px; text-align: left; font-size: 13px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--gt-muted); line-height: 1.3; }
+.sw-goal .goal-label small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.sw-goal .stepper { flex: 1; gap: 6px; }
+.sw-goal .stepper button { width: 52px; height: 52px; font-size: 26px; }
+.sw-goal .num { font-size: 26px; max-width: 64px; }
+.sw-goal .val { white-space: nowrap; min-width: 0; }
+.sw-goal .val small { font-size: 13px; }
+.sw.reached .goal-label { color: rgba(255, 255, 255, 0.88); }
+.sw.reached small { color: rgba(255, 255, 255, 0.88); }
+.sw-goal .stepper button:disabled { opacity: 0.4; cursor: default; }
+.sw-goal .num:disabled { color: inherit; opacity: 0.85; }
+.sw.reached .sw-goal { border-color: rgba(255, 255, 255, 0.3); }
+.sw.reached .sw-goal .stepper button { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+.sw.reached .num { color: #fff; border-color: rgba(255, 255, 255, 0.6); }
 .sw { text-align: center; transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
 .sw-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 500; color: var(--gt-muted);
   text-transform: uppercase; letter-spacing: 0.04em; }
-.sw-time { font-size: clamp(76px, 27vw, 128px); font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums;
+.sw-time { font-size: clamp(72px, 25vw, 120px); font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em; margin: 10px 0 0; }
 .sw-state { min-height: 26px; font-size: 20px; font-weight: 600; }
 .sw-bar { height: 12px; border-radius: 6px; background: var(--gt-divider); overflow: hidden; margin: 10px 0 16px; }
@@ -688,10 +728,22 @@ class GymTrackerPanel extends HTMLElement {
     }
   }
 
+  /* Goal of the day: set on the card, else the prefill (plan target time or accepted suggestion). */
   _swTarget(item) {
-    const rec = item.recommendation;
-    if (rec?.rule === "time" && rec.decision === "accepted") return rec.data.suggested_seconds;
-    return item.exercise.duration_s;
+    return this._sw(item.exercise.id).target ?? item.defaults.target_seconds ?? item.exercise.duration_s;
+  }
+
+  _setTarget(item, value) {
+    const st = this._sw(item.exercise.id);
+    if (st.startedAt !== null) return; // locked while the stopwatch runs
+    st.target = Math.max(5, Math.min(600, Math.round(value)));
+    this._swSave();
+  }
+
+  _act_sw_target({ dir }) {
+    const item = this._session.items[this._idx];
+    this._setTarget(item, this._swTarget(item) + Number(dir) * 5);
+    this._render();
   }
 
   _stopwatchCard(item) {
@@ -706,8 +758,19 @@ class GymTrackerPanel extends HTMLElement {
             <button class="btn slim" data-action="sw-del" data-i="${i}" aria-label="Satz ${i + 1} löschen">✕</button></li>`)
           .join("")}</ul>`
       : "";
+    const target = this._swTarget(item);
+    const lock = running ? "disabled" : "";
     return `<div class="card sw" data-sw="${ex.id}">
-      <div class="sw-head"><span>Stoppuhr · ${of}</span><span>Ziel ${this._swTarget(item)} Sek.</span></div>
+      <div class="sw-goal">
+        <div class="goal-label">Heutiges Ziel<small>${target !== ex.duration_s ? `Plan: ${fmtSecs(ex.duration_s)}` : "wie im Plan"}</small></div>
+        <div class="stepper">
+          <button data-action="sw-target" data-dir="-1" aria-label="Ziel verringern" ${lock}>−</button>
+          <div class="val"><input class="num" type="number" inputmode="numeric" min="5" max="600" step="1" data-input="sw-target"
+            value="${target}" aria-label="Heutiges Ziel in Sekunden" ${lock}> <small class="sw-unit">${target >= 60 ? `Sek. · ${fmtSecs(target)}` : "Sek."}</small></div>
+          <button data-action="sw-target" data-dir="1" aria-label="Ziel erhöhen" ${lock}>+</button>
+        </div>
+      </div>
+      <div class="sw-head"><span>Stoppuhr · ${of}</span><span class="sw-target-text">Ziel ${fmtSecs(target)}</span></div>
       <div class="sw-time">00:00</div>
       <div class="sw-state"></div>
       <div class="sw-bar"><div></div></div>
@@ -740,7 +803,8 @@ class GymTrackerPanel extends HTMLElement {
       time = clock(elapsed);
       progress = Math.min(1, elapsed / target);
       reached = elapsed >= target;
-      if (reached) state = "✓ Ziel erreicht";
+      // The stopwatch keeps running past the goal until the user stops it.
+      if (reached) state = `✓ Ziel erreicht · +${clock(elapsed - target).replace(/^0/, "")} über Ziel`;
     }
     card.querySelector(".sw-time").textContent = time;
     card.querySelector(".sw-state").textContent = state;
@@ -1202,7 +1266,7 @@ class GymTrackerPanel extends HTMLElement {
       ${ex.setting ? `<div class="card"><h3>Geräteeinstellung</h3><div style="font-size:18px">${esc(ex.setting)}</div></div>` : ""}
       ${ex.hint ? `<div class="card"><h3>Ausführung</h3><div>${esc(ex.hint)}</div></div>` : ""}
       ${status}
-      <div class="actions stack">
+      <div class="actions stack ${ex.duration_s !== null && !entry ? "static" : ""}">
         ${entry && !entry.skipped
           ? `<button class="btn primary big" data-action="next">Weiter</button>
              <button class="btn" data-action="complete">Werte bearbeiten</button>`
@@ -1442,9 +1506,14 @@ class GymTrackerPanel extends HTMLElement {
         points: points.filter((p) => p.seconds !== null).map((p) => {
           const same = p.min_seconds === p.max_seconds;
           const text = same ? `${p.set_count} × ${p.seconds} Sek.` : `${p.set_count} Sätze, Ø ${num(p.avg_seconds, 1)} Sek. (${p.min_seconds}–${p.max_seconds})`;
-          return { ...base(p), v: p.avg_seconds ?? p.seconds, mark: p.records.includes("seconds"), tip: `${fmtDate(p.date)}<br><b>${text}</b>${star(p, "seconds")}` };
+          const goal = p.target_seconds !== null && p.target_seconds !== undefined ? `<br>Tagesziel ${fmtSecs(p.target_seconds)}` : "";
+          return { ...base(p), v: p.avg_seconds ?? p.seconds, mark: p.records.includes("seconds"), tip: `${fmtDate(p.date)}<br><b>${text}</b>${goal}${star(p, "seconds")}` };
         }),
-      }, legend));
+        // Goal of the day as a dashed second line, only where one was set.
+        second: points.filter((p) => p.seconds !== null && p.target_seconds !== null && p.target_seconds !== undefined).map((p) => ({ ...base(p), v: p.target_seconds })),
+      }, points.some((p) => p.target_seconds !== null && p.target_seconds !== undefined)
+        ? `<span class="solid"></span> Ø gehaltene Zeit pro Satz · <span class="dash"></span> Tagesziel · ${legend}`
+        : legend));
     } else {
       cards.push(this._chartCard("ex-reps", "Wiederholungen pro Satz", {
         type: "line",
@@ -1576,7 +1645,7 @@ class GymTrackerPanel extends HTMLElement {
       host.innerHTML = `<div class="modal"><div class="sheet stack">
         <h2>${esc(c.title)}</h2><div class="muted">${esc(c.text)}</div>
         <button class="btn ${c.danger ? "danger" : "primary"}" data-action="confirm-yes">${esc(c.yes)}</button>
-        <button class="btn" data-action="confirm-no">Zurück</button></div></div>`;
+        <button class="btn" data-action="confirm-no">${esc(c.no || "Zurück")}</button></div></div>`;
       return;
     }
     if (this._adopt) {
@@ -1612,6 +1681,7 @@ class GymTrackerPanel extends HTMLElement {
     host.innerHTML = `<div class="modal"><div class="sheet">
       <h2>${esc(f.name)}</h2>
       <div class="muted">Ziel ${esc(f.target)}</div>
+      ${f.target !== null && f.context !== "workout" ? this._stepper("target", "Tagesziel", f.target, "Sek.") : ""}
       ${f.perSet
         ? this._perSetFields(f)
         : `${this._stepper("sets", "Sätze", f.sets, "")}
@@ -1734,7 +1804,11 @@ class GymTrackerPanel extends HTMLElement {
       rpe: src ? src.rpe : null,
       note: entry ? entry.note : "",
       perSet: null,
+      target: null,
     };
+    if (ex.duration_s !== null) {
+      this._form.target = context === "workout" ? this._swTarget(item) : entry?.target_seconds ?? ex.duration_s;
+    }
     if (ex.duration_s !== null) {
       // Measured sets (stopwatch) or an entry with different times per set: one row per set.
       const measured = context === "workout" && !src ? this._sw(ex.id).sets : [];
@@ -1757,6 +1831,23 @@ class GymTrackerPanel extends HTMLElement {
     return `<div class="field"><div class="label"><span>Sätze · Sekunden</span><span>gemessen, änderbar</span></div>
       ${rows || `<div class="small muted">Kein Satz – bitte mindestens einen Satz hinzufügen.</div>`}
       <button class="btn slim" style="margin-top:10px" data-action="form-set-add">+ Satz</button></div>`;
+  }
+
+  /* Goal above the plan's target time, held in every set: offer it for the plan. */
+  _askPlanTarget(item, next) {
+    const value = item.plan_target_proposal;
+    this._ask({
+      title: `Neue Sollzeit ${fmtSecs(value)} in den Plan übernehmen?`,
+      text: `Du hast dein Tagesziel in allen Sätzen geschafft. Bisher steht im Plan ${fmtSecs(item.exercise.duration_s)}; die neue Sollzeit gilt ab dem nächsten Training.`,
+      yes: "Ja, übernehmen",
+      no: "Nein",
+      run: async () => {
+        this._session = await this._call("exercise/adopt_target", { session_id: this._session.id, exercise_id: item.exercise.id });
+        this._toast(`Sollzeit im Plan: ${fmtSecs(value)}`);
+        next();
+      },
+      onNo: next,
+    });
   }
 
   _act_form_set_step({ i, dir }) {
@@ -1786,6 +1877,14 @@ class GymTrackerPanel extends HTMLElement {
   }
 
   _onChange(ev) {
+    if (ev.target.dataset?.input === "sw-target" && this._session) {
+      // Leaving the field: bring an out-of-range value back into 5–600 s.
+      const value = parseInt(ev.target.value, 10);
+      const item = this._session.items[this._idx];
+      this._setTarget(item, Number.isNaN(value) ? this._swTarget(item) : value);
+      this._render();
+      return;
+    }
     if (ev.target.dataset?.change === "sw-countdown") {
       this._prefs = { ...(this._prefs || {}), countdown: ev.target.checked };
       this._savePrefs();
@@ -1802,6 +1901,16 @@ class GymTrackerPanel extends HTMLElement {
     if (kind === "form-note" && this._form) this._form.note = ev.target.value;
     if (kind === "session-note") this._noteDraft = ev.target.value;
     if (kind === "plan-name" && this._planForm) this._planForm.name = ev.target.value;
+    if (kind === "sw-target" && this._session) {
+      const value = parseInt(ev.target.value, 10);
+      const item = this._session.items[this._idx];
+      if (!Number.isNaN(value) && value >= 5 && value <= 600) {
+        this._setTarget(item, value);
+        const card = this.shadowRoot.querySelector(".sw");
+        card.querySelector(".sw-target-text").textContent = `Ziel ${fmtSecs(value)}`;
+        card.querySelector(".sw-unit").textContent = value >= 60 ? `Sek. · ${fmtSecs(value)}` : "Sek.";
+      }
+    }
     if (kind === "cf-minutes" && this._cf) {
       const value = parseInt(ev.target.value, 10);
       this._cf.minutes = Number.isNaN(value) ? null : value;
@@ -2015,6 +2124,10 @@ class GymTrackerPanel extends HTMLElement {
     const item = this._session.items[this._idx];
     this._run(async () => {
       this._session = await this._call("recommendation/decide", { session_id: this._session.id, exercise_id: item.exercise.id, decision: v });
+      if (v === "accepted" && item.recommendation.rule === "time") {
+        this._sw(item.exercise.id).target = item.recommendation.data.suggested_seconds;
+        this._swSave();
+      }
       this._render();
       if (v === "accepted") this._toast(item.recommendation.rule === "sets" ? "Plan auf 3 Sätze geändert" : "Vorbelegung angepasst");
     });
@@ -2034,8 +2147,8 @@ class GymTrackerPanel extends HTMLElement {
 
   _act_form_step({ field, dir }) {
     const f = this._form;
-    const step = { sets: 1, reps: 1, seconds: 5, weight: this._step }[field];
-    const limits = { sets: [1, 20], reps: [0, 999], seconds: [0, 3600], weight: [0, 1000] }[field];
+    const step = { sets: 1, reps: 1, seconds: 5, weight: this._step, target: 5 }[field];
+    const limits = { sets: [1, 20], reps: [0, 999], seconds: [0, 3600], weight: [0, 1000], target: [5, 600] }[field];
     const next = Math.round((f[field] + Number(dir) * step) * 100) / 100;
     f[field] = Math.max(limits[0], Math.min(limits[1], next));
     this._renderModal();
@@ -2065,6 +2178,7 @@ class GymTrackerPanel extends HTMLElement {
     const f = this._form;
     this._run(async () => {
       const payload = { session_id: f.sessionId, exercise_id: f.exerciseId, sets: f.sets, rpe: f.rpe, note: f.note };
+      if (f.target !== null) payload.target_seconds = f.target;
       if (f.perSet) payload.seconds_per_set = f.perSet;
       else if (f.timed) payload.seconds = f.seconds;
       else payload.reps = f.reps;
@@ -2074,8 +2188,10 @@ class GymTrackerPanel extends HTMLElement {
       if (f.context === "workout") {
         this._swForget(f.exerciseId);
         this._session = result;
-        if (f.isNew) this._gotoNextOpen(this._idx + 1);
-        else this._render();
+        const next = () => (f.isNew ? this._gotoNextOpen(this._idx + 1) : this._render());
+        const item = result.items.find((i) => i.exercise.id === f.exerciseId);
+        if (item?.plan_target_proposal) this._askPlanTarget(item, next);
+        else next();
       } else {
         this._detail = result;
         this._render();
@@ -2090,8 +2206,10 @@ class GymTrackerPanel extends HTMLElement {
   }
 
   _act_confirm_no() {
+    const onNo = this._confirm?.onNo;
     this._confirm = null;
     this._renderModal();
+    if (onNo) onNo();
   }
 
   _act_confirm_yes() {

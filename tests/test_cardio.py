@@ -168,8 +168,8 @@ def test_cardio_in_csv(db: UserDB) -> None:
     _session(db, START, [("warmup", "bike", 10), ("cooldown", "treadmill", 5)])
     lines = db.export_csv().strip().split("\r\n")
     assert [line.split(";")[5] for line in lines[1:]] == ["Cardio", "Beinpresse", "Beinpresse", "Beinpresse", "Cardio"]
-    assert lines[1].split(";")[-3:] == ["Aufwärmen", "Fahrrad", "10"]
-    assert lines[-1].split(";")[-3:] == ["Auslaufen", "Laufband", "5"]
+    assert lines[1].split(";")[-4:] == ["Aufwärmen", "Fahrrad", "10", ""]
+    assert lines[-1].split(";")[-4:] == ["Auslaufen", "Laufband", "5", ""]
 
 
 def test_cardio_of_other_users_is_hidden(db: UserDB) -> None:

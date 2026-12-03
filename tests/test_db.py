@@ -84,7 +84,8 @@ def test_first_training_uses_plan_weight(db: UserDB) -> None:
     assert item["previous"] is None
     # First training: start weight and the lower end of the repetition range.
     assert item["defaults"] == {"sets": 3, "reps": 12, "seconds": None, "weight": 63}
-    assert _item(db, session_id, "Plank")["defaults"] == {"sets": 3, "reps": None, "seconds": 30, "weight": None}
+    plank = _item(db, session_id, "Plank")["defaults"]
+    assert plank == {"sets": 3, "reps": None, "seconds": 30, "weight": None, "target_seconds": 30}
 
 
 def test_last_recorded_weight_becomes_default(db: UserDB) -> None:
@@ -357,5 +358,5 @@ def test_export_csv(db: UserDB) -> None:
     assert len(lines) == 1 + 3 + 3 + 1
     assert lines[1].split(";")[5:11] == ["Beinpresse", "Beine & Rumpf", "1", "14", "", "62,5"]
     assert lines[4].split(";")[5:11] == ["Plank", "Beine & Rumpf", "1", "", "30", ""]
-    skipped = ["Brustpresse", "Oberkörper", "", "", "", "", "", "ja", "Schulter", "nein", "", "", ""]
+    skipped = ["Brustpresse", "Oberkörper", "", "", "", "", "", "ja", "Schulter", "nein", "", "", "", ""]
     assert lines[7].split(";")[5:] == skipped

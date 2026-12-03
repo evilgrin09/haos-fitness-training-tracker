@@ -33,8 +33,9 @@ Die Screenshots zeigen Beispieldaten.
   Hinweise, bei hoher Anstrengung den Rat, Ausführung, Schlaf und Erholung zu prüfen.
 - **Cardio**: Crosstrainer, Fahrrad oder Laufband in Minuten, beim Aufwärmen und Auslaufen,
   auch mehrere Geräte nacheinander.
-- **Stoppuhr für Zeitübungen** (z. B. Plank): große, aus der Entfernung lesbare Zeit, optionaler
-  3-Sekunden-Vorlauf, rein optische Rückmeldung bei erreichtem Ziel, jeder Satz wird einzeln gemessen.
+- **Stoppuhr für Zeitübungen** (z. B. Plank): eigenes Tagesziel, große, aus der Entfernung lesbare
+  Zeit, optionaler 3-Sekunden-Vorlauf, rein optische Rückmeldung bei erreichtem Ziel, die Uhr läuft
+  danach weiter; jeder Satz wird einzeln gemessen.
 - **Überspringen, Reihenfolge ändern, Fortsetzen**: Übungen lassen sich überspringen oder über
   die Übersicht in beliebiger Reihenfolge erledigen. Eine laufende Einheit bleibt erhalten,
   auch wenn die App zwischendurch geschlossen wird.
@@ -144,30 +145,43 @@ je Training, die Aufteilung auf Aufwärmen und Auslaufen und den Anteil an der T
 ### Stoppuhr für Zeitübungen
 
 <p>
-  <img src="docs/images/stoppuhr.png" width="32%" alt="Stoppuhr beim Plank: Ziel erreicht, die Karte ist grün">
+  <img src="docs/images/stoppuhr.png" width="32%" alt="Stoppuhr beim Plank: Tagesziel 45 Sek., 00:52 gehalten, „Ziel erreicht · +0:07 über Ziel“">
   <img src="docs/images/stoppuhr-eingabe.png" width="32%" alt="Eingabe mit den gemessenen Sätzen 33, 31 und 36 Sekunden">
 </p>
 
 Bei Übungen der Art „Sekunden“ steht oben auf dem Übungsbildschirm eine Stoppuhr:
 
+- **Heutiges Ziel** festlegen: mit +/− in 5-Sekunden-Schritten oder die Zahl antippen und eintippen
+  (5–600 Sek.). Vorbelegt ist die Sollzeit aus dem Plan; wurde heute ein „+5 Sek.“-Vorschlag
+  übernommen, dessen Wert. Das Ziel gilt für alle Sätze der Übung und lässt sich zwischen den Sätzen
+  ändern, aber nicht, während die Uhr läuft.
 - **Start** antippen – mit eingeschaltetem **3 Sekunden Vorlauf** zählt die Uhr erst 3-2-1 herunter,
   damit du in Position gehen kannst. Der Vorlauf ist standardmäßig an; die Einstellung wird pro
   Benutzer gespeichert und gilt auf allen Geräten.
-- Der Balken läuft bis zur Zielzeit. Ist sie erreicht, wird die ganze Karte grün, blinkt einmal
-  kurz auf und zeigt „Ziel erreicht“; die Uhr läuft weiter. Es gibt bewusst **keinen Ton und keine
-  Vibration**. Bei „Bewegung reduzieren“ im Betriebssystem entfällt das Blinken.
-- Zielzeit ist die Sollzeit aus dem Plan; wurde heute ein „+5 Sek.“-Vorschlag übernommen, dessen Wert.
-- **Stopp** übernimmt die Zeit (auf ganze Sekunden gerundet) als Satz. Gemessene Sätze stehen unter
+- Der Balken läuft bis zum Tagesziel. Ist es erreicht, wird die ganze Karte grün, blinkt einmal
+  kurz auf und zeigt „Ziel erreicht“. Die Uhr **stoppt nicht**: Sie zählt weiter und zeigt die Zeit
+  über dem Ziel an (z. B. „+0:07 über Ziel“), bis du selbst auf Stopp tippst. Es gibt bewusst
+  **keinen Ton und keine Vibration**. Bei „Bewegung reduzieren“ im Betriebssystem entfällt das Blinken.
+- **Stopp** übernimmt die tatsächlich gehaltene Zeit (auf ganze Sekunden gerundet, also auch mehr
+  als das Ziel) als Satz. Gemessene Sätze stehen unter
   der Uhr und lassen sich mit ✕ löschen, z. B. nach einem Fehlstart.
 - Nach dem letzten Ziel-Satz – oder jederzeit mit **Übung abgeschlossen** – öffnet sich die Eingabe
   mit einer Zeile pro gemessenem Satz; die Werte bleiben änderbar. Gespeichert wird jeder Satz einzeln.
 - Solange die Uhr läuft, bleibt der Bildschirm an (wo der Browser das unterstützt). Die Zeit wird aus
   Zeitstempeln berechnet; App-Wechsel, Bildschirmsperre oder Neuladen verfälschen sie nicht, und
   eine laufende Messung samt Sätzen wird nach dem Neuladen fortgesetzt.
-- Die Stoppuhr ist optional: Wer sie nicht nutzt, erfasst wie bisher Sätze × Sekunden.
+- Die Stoppuhr ist optional: Wer sie nicht nutzt, erfasst wie bisher Sätze × Sekunden; das Tagesziel
+  wird trotzdem mitgespeichert.
+- **In den Plan übernehmen**: Liegt das Tagesziel über der Sollzeit im Plan und hast du es in allen
+  Sätzen geschafft, fragt die App nach dem Speichern „Neue Sollzeit 45 Sek. in den Plan übernehmen?“.
+  Bei Ja gilt die neue Sollzeit ab dem nächsten Training; von selbst ändert das Tagesziel den Plan nie.
 
-Bei unterschiedlichen Zeiten pro Satz zeigt der Verlauf z. B. „33 / 31 / 36 Sek.“, das Diagramm
-„Dauer pro Satz“ den Durchschnitt; der Bestwert ist der längste Satz.
+Der Verlauf zeigt bei Zeitübungen „Ziel 45 Sek. · geschafft 53 / 49 / 47 Sek.“; dort lässt sich das
+Tagesziel in der Eingabe auch nachträglich ändern. Das Diagramm „Dauer pro Satz“ zeigt die
+durchschnittlich gehaltene Zeit und das Tagesziel als gestrichelte Linie; der Bestwert ist der
+längste Satz. Einträge aus der Zeit vor 0.4.0 haben kein Tagesziel.
+
+![Diagramm „Dauer pro Satz“ mit gehaltener Zeit und gestrichelter Linie für das Tagesziel](docs/images/tagesziel-diagramm.png)
 
 ### Steigerungsvorschläge
 
@@ -191,6 +205,7 @@ und Entscheidungen stehen im Verlauf.
 | Stillstand, Ø RPE ≤ 7 | Hinweis zum Steigern |
 | Stillstand, Ø RPE ≥ 9 | kein Steigerungsvorschlag, Hinweis: Ausführung, Schlaf und Erholung prüfen |
 
+- Geprüft wird bei Zeitübungen immer gegen die Sollzeit im Plan; das Tagesziel fließt nicht ein.
 - Vorschläge gibt es erst ab zwei abgeschlossenen Einheiten der Übung. Übersprungene Übungen und
   abgebrochene Trainings zählen nicht.
 - Ist die Vorbelegung schon gleich oder höher als der Vorschlag (z. B. weil in einem abgebrochenen
@@ -267,7 +282,8 @@ wenn die Integration entfernt wird; wer die Daten wirklich löschen will, lösch
 Der CSV-Export (Verlauf → **CSV exportieren**) enthält die Daten des angemeldeten Benutzers:
 eine Zeile pro Satz und eigene Zeilen für Cardio (Übung „Cardio“ mit den Spalten
 „Cardio-Phase“, „Gerät“ und „Minuten“), mit Semikolon als Trennzeichen und Dezimalkomma, sodass
-Excel die Datei direkt öffnet. Die Spalte „Archiviert“ zeigt, ob die Übung noch Teil des Plans ist.
+Excel die Datei direkt öffnet. Die Spalte „Archiviert“ zeigt, ob die Übung noch Teil des Plans ist,
+die letzte Spalte „Ziel (Sek.)“ das Tagesziel bei Zeitübungen.
 
 Beim Update auf eine neue Version wird die Datenbank automatisch und ohne Datenverlust angepasst;
 vorher legt die Integration eine Sicherung `gym_tracker.db.bak-<alte Version>` an.

@@ -204,6 +204,9 @@ async def ws_session_delete(hass: HomeAssistant, store: GymStore, msg: dict[str,
         vol.Optional("sets"): _OPT_INT,
         vol.Optional("reps"): _OPT_INT,
         vol.Optional("seconds"): _OPT_INT,
+        vol.Optional("target_seconds"): vol.Any(
+            None, vol.All(vol.Coerce(int), vol.Range(min=logic.TARGET_MIN_SECONDS, max=logic.TARGET_MAX_SECONDS))
+        ),
         vol.Optional("seconds_per_set"): vol.All(
             [vol.All(vol.Coerce(int), vol.Range(min=0, max=3600))], vol.Length(min=1, max=20)
         ),
@@ -232,6 +235,7 @@ async def ws_entry_save(hass: HomeAssistant, store: GymStore, msg: dict[str, Any
             note=msg["note"].strip(),
             entry_uuid=msg.get("uuid"),
             seconds_per_set=msg.get("seconds_per_set"),
+            target_seconds=msg.get("target_seconds"),
         )
         return db.session_detail(uid, msg["session_id"])
 
@@ -270,6 +274,19 @@ async def ws_stats_exercise(hass: HomeAssistant, store: GymStore, msg: dict[str,
     today = dt_util.now().date()
     since = logic.range_start(msg["range"], today)
     return await store.async_read(lambda db: db.exercise_stats(uid, msg["exercise_id"], since, today))
+
+
+@_command("exercise/adopt_target", {vol.Required("session_id"): _ID, vol.Required("exercise_id"): _ID})
+async def ws_exercise_adopt_target(
+    hass: HomeAssistant, store: GymStore, msg: dict[str, Any], uid: str
+) -> dict[str, Any]:
+    """Take the goal of the day of a time exercise over as its target time in the plan."""
+
+    def job(db: GymDatabase) -> dict[str, Any]:
+        db.adopt_target(uid, msg["session_id"], msg["exercise_id"])
+        return db.session_detail(uid, msg["session_id"])
+
+    return await store.async_write(job)
 
 
 @_command(
@@ -437,5 +454,6 @@ def async_register(hass: HomeAssistant) -> None:
         ws_cardio_update,
         ws_cardio_delete,
         ws_recommendation_decide,
+        ws_exercise_adopt_target,
     ):
         websocket_api.async_register_command(hass, command)

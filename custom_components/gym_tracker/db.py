@@ -130,10 +130,15 @@ MIGRATIONS: tuple[str, ...] = (
         PRIMARY KEY (session_id, exercise_id)
     );
     """,
+    # 6: the time a user set as goal for a time exercise on that day ("Tagesziel").
+    # Existing entries stay without goal: the target of those days is not known.
+    """
+    ALTER TABLE entries ADD COLUMN target_seconds INTEGER;
+    """,
 )
 
 # Release that wrote a schema version; names the backup taken before migrating away from it.
-SCHEMA_RELEASES = {1: "0.1.0", 2: "0.2.1"}
+SCHEMA_RELEASES = {1: "0.1.0", 2: "0.2.1", 5: "0.3.1"}
 
 KIND_WEIGHT = "weight"
 KIND_REPS = "reps"
@@ -143,7 +148,7 @@ KINDS = (KIND_WEIGHT, KIND_REPS, KIND_TIME)
 
 POINT_KEYS = (
     "session_id", "date", "rpe", "set_count", "reps", "seconds", "avg_reps",
-    "max_reps", "max_seconds", "min_reps", "min_seconds", "avg_seconds", "weight", "volume",
+    "max_reps", "max_seconds", "min_reps", "min_seconds", "avg_seconds", "weight", "volume", "target_seconds",
 )  # fmt: skip
 
 
@@ -709,6 +714,25 @@ class GymDatabase:
         }
 
     @_locked
+    def adopt_target(self, user_id: str, session_id: int, exercise_id: int) -> int:
+        """Make the goal of the day of a time exercise its new target time in the plan.
+
+        Only allowed while the session runs and if the goal is above the plan's target and was
+        held in every set; applies from the next session on.
+        """
+        session = self._session_row(user_id, session_id)
+        if session["status"] != STATUS_RUNNING:
+            raise GymError("not_running", "Session is not running")
+        exercise = self._exercise(self._exercise_row(user_id, exercise_id))
+        row = self._one("SELECT * FROM entries WHERE session_id = ? AND exercise_id = ?", (session_id, exercise_id))
+        proposal = logic.plan_target_proposal(exercise, self._entry(row) if row else None)
+        if proposal is None:
+            raise GymError("invalid_values", "The goal was not above the target time or not held in every set")
+        with self._conn:
+            self._conn.execute("UPDATE exercises SET duration_s = ? WHERE id = ?", (proposal, exercise_id))
+        return proposal
+
+    @_locked
     def decide_recommendation(
         self, user_id: str, session_id: int, exercise_id: int, decision: str, now: datetime
     ) -> None:
@@ -857,6 +881,7 @@ class GymDatabase:
         note: str = "",
         entry_uuid: str | None = None,
         seconds_per_set: list[int] | None = None,
+        target_seconds: int | None = None,
     ) -> int:
         """Create or replace the entry of an exercise within a session.
 
@@ -876,6 +901,12 @@ class GymDatabase:
             if not 1 <= len(seconds_per_set) <= 20 or any(not 0 <= value <= 3600 for value in seconds_per_set):
                 raise GymError("invalid", "1 to 20 sets with 0 to 3600 seconds each are required")
             sets, seconds = len(seconds_per_set), seconds_per_set[0]
+        if not timed or skipped:
+            target_seconds = None
+        elif target_seconds is not None and not (
+            logic.TARGET_MIN_SECONDS <= target_seconds <= logic.TARGET_MAX_SECONDS
+        ):
+            raise GymError("invalid", "The goal must be between 5 and 600 seconds")
         if skipped:
             rpe = None
         else:
@@ -903,15 +934,25 @@ class GymDatabase:
             if existing:
                 entry_id = existing["id"]
                 self._conn.execute(
-                    "UPDATE entries SET skipped = ?, rpe = ?, note = ? WHERE id = ?",
-                    (int(skipped), rpe, note, entry_id),
+                    "UPDATE entries SET skipped = ?, rpe = ?, note = ?, target_seconds = ? WHERE id = ?",
+                    (int(skipped), rpe, note, target_seconds, entry_id),
                 )
                 self._conn.execute("DELETE FROM entry_sets WHERE entry_id = ?", (entry_id,))
             else:
                 cur = self._conn.execute(
-                    "INSERT INTO entries (uuid, session_id, exercise_id, skipped, rpe, note, created_at)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (entry_uuid or uuid4().hex, session_id, exercise_id, int(skipped), rpe, note, _iso(now)),
+                    "INSERT INTO entries"
+                    " (uuid, session_id, exercise_id, skipped, rpe, note, created_at, target_seconds)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        entry_uuid or uuid4().hex,
+                        session_id,
+                        exercise_id,
+                        int(skipped),
+                        rpe,
+                        note,
+                        _iso(now),
+                        target_seconds,
+                    ),
                 )
                 entry_id = cur.lastrowid
             self._conn.executemany(
@@ -1065,6 +1106,8 @@ class GymDatabase:
                     "previous": previous,
                     "entry": entry,
                     "weight_change": change,
+                    # A goal above the plan's target time, held in every set: offer it for the plan.
+                    "plan_target_proposal": logic.plan_target_proposal(exercise, entry),
                 }
             )
         done = [e for e in entries.values() if not e["skipped"]]
@@ -1240,7 +1283,7 @@ class GymDatabase:
         return self._all(
             "SELECT s.id AS session_id, s.local_date AS date, s.started_at, s.ended_at, s.status, p.name AS plan,"
             " x.name AS exercise, x.muscle_group, t.set_no, t.reps, t.seconds, t.weight, e.rpe, e.skipped, e.note,"
-            " x.archived"
+            " x.archived, e.target_seconds"
             " FROM entries e JOIN sessions s ON s.id = e.session_id JOIN plans p ON p.id = s.plan_id"
             " JOIN exercises x ON x.id = e.exercise_id LEFT JOIN entry_sets t ON t.entry_id = e.id"
             " WHERE s.user_id = ?"

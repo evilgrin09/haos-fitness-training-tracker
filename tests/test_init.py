@@ -317,3 +317,20 @@ async def test_measured_seconds_per_set(hass: HomeAssistant, entry, hass_ws_clie
          "seconds_per_set": [], "rpe": 7}
     )  # fmt: skip
     assert not (await client.receive_json())["success"]
+
+
+async def test_goal_of_the_day_and_plan_update(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    client = await hass_ws_client(hass)
+    session = await _ws(client, "session/start")
+    item = next(i for i in session["items"] if i["exercise"]["name"] == "Plank")
+    assert item["defaults"]["target_seconds"] == 30
+    plank = item["exercise"]["id"]
+    session = await _ws(
+        client, "entry/save", session_id=session["id"], exercise_id=plank, seconds_per_set=[52, 47, 45], rpe=8,
+        target_seconds=45,
+    )  # fmt: skip
+    item = next(i for i in session["items"] if i["exercise"]["id"] == plank)
+    assert (item["entry"]["target_seconds"], item["plan_target_proposal"]) == (45, 45)
+    session = await _ws(client, "exercise/adopt_target", session_id=session["id"], exercise_id=plank)
+    plans = (await _ws(client, "overview"))["plans"]
+    assert next(e for e in plans[0]["exercises"] if e["id"] == plank)["duration_s"] == 45
