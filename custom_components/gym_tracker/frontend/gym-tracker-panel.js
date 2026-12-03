@@ -328,7 +328,7 @@ const STYLE = `
 :host(.dark) { --gt-c1: #3987e5; --gt-c2: #d95926; --gt-c3: #199e70; }
 * { box-sizing: border-box; }
 .header { position: sticky; top: 0; z-index: 5; background: var(--app-header-background-color, var(--gt-primary));
-  color: var(--app-header-text-color, #fff); padding-top: env(safe-area-inset-top); }
+  color: var(--app-header-text-color, #fff); padding-top: var(--safe-area-inset-top, 0px); }
 .toolbar { display: flex; align-items: center; height: 56px; padding: 0 4px; }
 .main-title { font-size: 20px; margin-left: 8px; flex: 1; }
 .tabs { display: flex; }
@@ -337,7 +337,7 @@ const STYLE = `
   font: inherit; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;
   padding: 12px 4px; cursor: pointer; }
 .tab.active { opacity: 1; border-bottom-color: currentColor; }
-.content { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+.content { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(32px + var(--safe-area-inset-bottom, 0px)); }
 .content.wide { max-width: 1200px; }
 .card { background: var(--gt-surface); border-radius: var(--ha-card-border-radius, 12px);
   border: 1px solid var(--gt-divider); padding: 16px; margin-bottom: 12px; }
@@ -387,7 +387,7 @@ h2:first-child { margin-top: 0; }
 .fact .label { font-size: 12px; color: var(--gt-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .fact .value { font-size: 30px; font-weight: 500; line-height: 1.2; white-space: nowrap; }
 .recorded { border-color: var(--gt-success); }
-.actions { position: sticky; bottom: 0; background: var(--gt-bg); padding: 10px 0 calc(8px + env(safe-area-inset-bottom));
+.actions { position: sticky; bottom: 0; background: var(--gt-bg); padding: 10px 0 calc(8px + var(--safe-area-inset-bottom, 0px));
   margin-top: 8px; }
 .change { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; }
 .up { color: var(--gt-success); font-weight: 500; white-space: nowrap; }
@@ -434,7 +434,7 @@ select, input[type=text] { width: 100%; min-height: 48px; font: inherit; color: 
 .modal { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end;
   justify-content: center; }
 .sheet { background: var(--gt-bg); width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto;
-  border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }
+  border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + var(--safe-area-inset-bottom, 0px)); }
 @media (min-width: 600px) { .modal { align-items: center; } .sheet { border-radius: 18px; } }
 .sheet h2 { margin: 0 0 2px; font-size: 22px; }
 .field { margin-top: 16px; }
@@ -534,7 +534,7 @@ textarea { width: 100%; min-height: 84px; font: inherit; color: var(--gt-text); 
   border: 1px solid var(--gt-divider); border-radius: 10px; padding: 8px 12px; resize: vertical; }
 .yesno { display: flex; gap: 6px; flex: none; }
 .yesno .chip { min-width: 56px; min-height: 44px; }
-.toast { position: fixed; left: 50%; top: calc(116px + env(safe-area-inset-top)); transform: translateX(-50%);
+.toast { position: fixed; left: 50%; top: calc(116px + var(--safe-area-inset-top, 0px)); transform: translateX(-50%);
   background: var(--gt-text); color: var(--gt-bg); padding: 10px 16px; border-radius: 8px; z-index: 30; display: none;
   max-width: 90%; font-size: 14px; pointer-events: none; }
 .toast.error { background: var(--gt-error); color: #fff; }
